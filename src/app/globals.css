@@ -188,6 +188,108 @@ body {
   }
 }
 
+.mobile-menu-btn {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  html,
+  body {
+    overflow-x: hidden;
+  }
+
+  .topbar {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 14px;
+  }
+
+  .mobile-menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 10px;
+  }
+
+  .topbar-actions {
+    display: none;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+
+  .topbar-actions.open {
+    display: flex;
+  }
+
+  .topbar-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .nav-divider {
+    display: none;
+  }
+
+  .mode-switch {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .workspace {
+    padding: 12px 12px 32px;
+    gap: 16px;
+    width: 100%;
+    max-width: 100vw;
+  }
+
+  .workspace > *,
+  .editor-panel,
+  .preview-panel {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .card {
+    padding: 14px;
+    min-width: 0;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .grid-2,
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .item-row {
+    grid-template-columns: 1fr 50px 72px 28px;
+    gap: 6px;
+  }
+
+  .item-row input {
+    min-width: 0;
+    width: 100%;
+    padding: 7px 6px;
+  }
+
+  .preview-panel,
+  .preview-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+  }
+
+  .a4-sheet {
+    min-width: 720px;
+  }
+}
+
 /* Editor Panel */
 .editor-panel {
   display: flex;

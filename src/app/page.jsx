@@ -16,6 +16,7 @@ import {
   Pencil,
   Download,
   Share2,
+  Menu,
 } from 'lucide-react';
 
 const PRESET_ITEMS = [
@@ -89,6 +90,7 @@ const INITIAL_DOC = {
 
 export default function App() {
   const [doc, setDoc] = useState(INITIAL_DOC);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [company, setCompany] = useState(() => {
     if (typeof window === 'undefined') return DEFAULT_COMPANY;
     const saved = localStorage.getItem('tn29_company');
@@ -399,7 +401,15 @@ export default function App() {
           </div>
         </div>
 
-        <div className="topbar-actions">
+        <button
+          className="btn mobile-menu-btn"
+          onClick={() => setMobileMenuOpen((prev) => !prev)}
+          aria-label="Toggle menu"
+        >
+          {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+        </button>
+
+        <div className={`topbar-actions ${mobileMenuOpen ? 'open' : ''}`}>
           <div className="mode-switch">
             <button
               className={`mode-btn ${doc.type === 'quotation' ? 'active' : ''}`}
