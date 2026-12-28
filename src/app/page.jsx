@@ -1,5 +1,7 @@
 'use client';
 import React, { useState, useEffect, useMemo } from 'react';
+import { ToastContainer, toast } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 import DatePicker from './components/DatePicker';
 import {
   Printer,
@@ -71,7 +73,7 @@ const formatDisplayDate = (isoDate) => {
 const INITIAL_DOC = {
   id: '',
   type: 'quotation', // 'quotation' | 'bill'
-  docNo: '306',
+  docNo: '1',
   date: getTodayISO(),
   customerName: '',
   customerAddress: '',
@@ -131,8 +133,9 @@ export default function App() {
     };
   }, []);
   const [showHistory, setShowHistory] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [errorPopup, setErrorPopup] = useState('');
   const [showCompanyModal, setShowCompanyModal] = useState(false);
-  const [toast, setToast] = useState('');
   const [isExporting, setIsExporting] = useState(false);
 
   useEffect(() => {
@@ -144,8 +147,7 @@ export default function App() {
   }, [history]);
 
   const notify = (msg) => {
-    setToast(msg);
-    setTimeout(() => setToast(''), 2500);
+    toast.success(msg);
   };
 
   const subtotal = useMemo(
@@ -192,6 +194,10 @@ export default function App() {
   };
 
   const handleSave = () => {
+    if (!doc.customerName.trim() || !doc.customerAddress.trim()) {
+      setErrorPopup('Please fill the customer details first, then try to save!');
+      return;
+    }
     const entry = {
       ...doc,
       id: doc.id || `${doc.type}-${doc.docNo}-${Date.now()}`,
@@ -207,7 +213,7 @@ export default function App() {
   };
 
   const handleNew = () => {
-    const nextNo = String((parseInt(doc.docNo, 10) || 306) + 1);
+    const nextNo = String((parseInt(doc.docNo, 10) || 1) + 1);
     setDoc({
       ...INITIAL_DOC,
       id: '',
@@ -230,6 +236,22 @@ export default function App() {
     notify(
       doc.type === 'quotation' ? 'Converted to Bill!' : 'Switched to Quotation!'
     );
+  };
+
+  const handlePrint = () => {
+    if (!doc.customerName.trim()) {
+      setErrorPopup('Please enter Customer Name before printing!');
+      return;
+    }
+    if (!doc.customerAddress.trim()) {
+      setErrorPopup('Please enter Location / Address before printing!');
+      return;
+    }
+    if (!doc.id) {
+      setErrorPopup('Please save the document first before printing!');
+      return;
+    }
+    window.print();
   };
 
   const getFileName = () => {
@@ -470,32 +492,48 @@ export default function App() {
             WhatsApp
           </button>
 
-          <button className="btn btn-primary" onClick={() => window.print()}>
+          <button className="btn btn-primary" onClick={handlePrint}>
             <Printer size={15} />
             Print
           </button>
         </div>
       </header>
 
-      {toast && (
+      {errorPopup && (
         <div
-          style={{
-            position: 'fixed',
-            bottom: 24,
-            right: 24,
-            background: '#0f172a',
-            color: '#fff',
-            padding: '10px 16px',
-            borderRadius: 10,
-            fontSize: 13,
-            fontWeight: 600,
-            zIndex: 60,
-            boxShadow: '0 8px 20px rgba(0,0,0,0.2)',
-          }}
+          className="drawer-backdrop"
+          style={{ zIndex: 75, alignItems: 'center', justifyContent: 'center' }}
+          onClick={() => setErrorPopup('')}
         >
-          {toast}
+          <div
+            className="card"
+            style={{ width: '90%', maxWidth: 380, padding: 20, margin: 'auto' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 style={{ margin: '0 0 8px', fontSize: 16, fontWeight: 700, color: '#dc2626' }}>
+              Required Details Missing
+            </h3>
+            <p style={{ margin: '0 0 16px', fontSize: 13.5, color: '#334155', lineHeight: 1.5 }}>
+              {errorPopup}
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button className="btn btn-primary" onClick={() => setErrorPopup('')}>
+                OK
+              </button>
+            </div>
+          </div>
         </div>
       )}
+
+      <ToastContainer
+        position="top-right"
+        autoClose={2500}
+        theme="colored"
+        toastStyle={{
+          background: 'linear-gradient(90deg, #dc2626 0%, #991b1b 65%, #0f172a 100%)',
+          color: '#ffffff',
+        }}
+      />
 
       {/* Main Workspace */}
       <main className="workspace">
@@ -524,8 +562,11 @@ export default function App() {
               </div>
             </div>
             <div className="field">
-              <label>Customer Name (Bill To)</label>
+              <label>
+                Customer Name (Bill To) <span style={{ color: '#dc2626' }}>*</span>
+              </label>
               <input
+                required
                 placeholder="Enter customer or company name"
                 value={doc.customerName}
                 onChange={(e) => setDoc({ ...doc, customerName: e.target.value })}
@@ -533,8 +574,11 @@ export default function App() {
             </div>
             <div className="grid-2">
               <div className="field">
-                <label>Location / Address</label>
+                <label>
+                  Location / Address <span style={{ color: '#dc2626' }}>*</span>
+                </label>
                 <input
+                  required
                   placeholder="Enter city or address"
                   value={doc.customerAddress}
                   onChange={(e) => setDoc({ ...doc, customerAddress: e.target.value })}
@@ -736,7 +780,6 @@ export default function App() {
                   </div>
                   <p className="sheet-meta-line">
                     No: <strong>#{doc.docNo}</strong>
-                    {company.refCode ? ` (${company.refCode})` : ''}
                   </p>
                   <p className="sheet-meta-line">
                     Date: <strong>{formatDisplayDate(doc.date)}</strong>
@@ -880,43 +923,6 @@ export default function App() {
               </div>
 
               <div className="signature-row">
-                <svg
-                  width="112"
-                  height="112"
-                  viewBox="0 0 120 120"
-                  style={{ transform: 'rotate(-10deg)', opacity: 0.85, flexShrink: 0 }}
-                  aria-label="Official Stamp"
-                >
-                  <defs>
-                    <path id="topArc" d="M 18,60 A 42,42 0 1,1 102,60" />
-                    <path id="bottomArc" d="M 102,60 A 42,42 0 1,1 18,60" />
-                  </defs>
-                  <circle cx="60" cy="60" r="55" fill="none" stroke="#1e3a8a" strokeWidth="2.5" />
-                  <circle cx="60" cy="60" r="50" fill="none" stroke="#1e3a8a" strokeWidth="1" strokeDasharray="3 2" />
-                  <circle cx="60" cy="60" r="32" fill="none" stroke="#1e3a8a" strokeWidth="1.2" />
-                  <text fill="#1e3a8a" fontSize="9.5" fontWeight="800" letterSpacing="1.2">
-                    <textPath href="#topArc" startOffset="50%" textAnchor="middle">
-                      ★ {company.name} ★
-                    </textPath>
-                  </text>
-                  <text fill="#1e3a8a" fontSize="7.5" fontWeight="700" letterSpacing="1">
-                    <textPath href="#bottomArc" startOffset="50%" textAnchor="middle">
-                      MARANDAHALLI • 636806
-                    </textPath>
-                  </text>
-                  <rect x="20" y="50" width="80" height="20" rx="3" fill="#1e3a8a" />
-                  <text
-                    x="60"
-                    y="63"
-                    fill="#ffffff"
-                    fontSize="8.5"
-                    fontWeight="800"
-                    textAnchor="middle"
-                    letterSpacing="1"
-                  >
-                    AUTHORISED
-                  </text>
-                </svg>
                 <div className="sign-box">
                   <p className="sign-for">For {company.name}</p>
                   <div className="sign-line">Authorised Signatory</div>
@@ -938,9 +944,17 @@ export default function App() {
               </button>
             </div>
             {history.length === 0 ? (
-              <p style={{ color: '#64748b', fontSize: 13 }}>
-                No saved documents yet. Click <strong>Save</strong> to store a quotation or bill.
-              </p>
+              <div className="history-empty">
+                <div className="history-empty-icon">
+                  <FileText size={30} />
+                </div>
+                <p style={{ margin: '0 0 6px', fontWeight: 700, fontSize: 15, color: '#0f172a' }}>
+                  No saved documents yet
+                </p>
+                <p style={{ margin: 0, color: '#64748b', fontSize: 13, maxWidth: 240, lineHeight: 1.5 }}>
+                  Click <strong>Save</strong> to store a quotation or bill here.
+                </p>
+              </div>
             ) : (
               history.map((h) => (
                 <div
@@ -970,7 +984,7 @@ export default function App() {
                     className="danger-btn"
                     onClick={(e) => {
                       e.stopPropagation();
-                      setHistory((prev) => prev.filter((item) => item.id !== h.id));
+                      setDeleteTarget(h);
                     }}
                   >
                     <Trash2 size={14} />
@@ -979,6 +993,41 @@ export default function App() {
               ))
             )}
           </div>
+          {deleteTarget && (
+            <div
+              className="drawer-backdrop"
+              style={{ zIndex: 70, alignItems: 'center', justifyContent: 'center' }}
+              onClick={() => setDeleteTarget(null)}
+            >
+              <div
+                className="card"
+                style={{ width: '90%', maxWidth: 360, padding: 20, margin: 'auto' }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <h3 style={{ margin: '0 0 8px', fontSize: 16, fontWeight: 700 }}>
+                  Are you sure to delete?
+                </h3>
+                <p style={{ margin: '0 0 16px', fontSize: 13, color: '#64748b' }}>
+                  #{deleteTarget.docNo} — {deleteTarget.customerName || 'Unnamed'} ({deleteTarget.type.toUpperCase()})
+                </p>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+                  <button className="btn" onClick={() => setDeleteTarget(null)}>
+                    No
+                  </button>
+                  <button
+                    className="btn btn-primary"
+                    onClick={() => {
+                      setHistory((prev) => prev.filter((item) => item.id !== deleteTarget.id));
+                      notify(`Deleted #${deleteTarget.docNo} — ${deleteTarget.customerName || 'Unnamed'}`);
+                      setDeleteTarget(null);
+                    }}
+                  >
+                    Yes
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
